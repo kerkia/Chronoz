@@ -16,7 +16,8 @@ privacy page.
 - **The settings**: `settings.json` in the per-user application-data folder « Chronoz » (`%APPDATA%\Chronoz` on
   Windows, `~/Library/Application Support/Chronoz` on macOS, `~/.config/Chronoz` on Linux): the app's key (the
   one phones and other computers are asked for), the data folder when it is not the usual one, the folder files were last
-  saved to, the serial port chosen for each use, whether updates are checked.
+  saved to, the serial port chosen for each use, whether updates are checked, and — once you link the app to your Ozimut
+  account (« From Ozimut ») — this computer's key on that account and your name.
 - **The page's own storage**, in the same folder: the window is a web page, and it keeps a copy of the events in its
   browser database (IndexedDB), the language, theme, devices and station name chosen, and the card numbers remembered by Close for the next race.
 - **Files you export** (results, start lists, event files) go where you save them.
@@ -53,6 +54,14 @@ The app makes no request to the Internet by itself, except:
    set up from ozimut.com's « Chrono » tab (signed in there, « Give the other stations access »): the event then carries a
    key, and the stations that have it exchange the event's operations with the copy kept on ozimut.com, send its live
    results when « live results » is on, and can publish the results there. These are governed by ozimut.com's privacy page.
+3. **Your Ozimut account, when you link it** (home screen › « From Ozimut » › « Sign in to Ozimut »): the app asks ozimut.com
+   for a code and opens your browser on ozimut.com, where you accept; ozimut.com then gives this computer a key of its own,
+   kept in `settings.json`. With it the app asks ozimut.com, when you open the home screen or ask it to, for the list of the
+   events your account may time, and for the key of the event you open from that list, which then exchanges with Ozimut as
+   in 2. « Sign out » asks ozimut.com to forget the key and removes it here. Nothing is asked of ozimut.com before you link.
+4. **« Launch Chronoz »** on ozimut.com's Chrono tab opens the app with a `chronoz://` link that carries the event's id, its
+   name, date, place and club, and its key on ozimut.com: the event then exchanges with Ozimut as in 2. The app takes such a
+   link's copy address only when it is ozimut.com's own.
 
 A page of ozimut.com opened in a browser on the same computer may call this computer's app (Prepare › Connections › « Look
 for the app on this computer », in the tab): the app answers it as it answers its own window. Pages of other websites are refused (pages served by this computer

@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld("chronoApp", {
   portFor: (role) => ipcRenderer.invoke("chrono:portFor", String(role)),
   /** Restarts on the version already downloaded (the state is in the hub's /hub/info `update`): false when there is none. */
   installUpdate: () => ipcRenderer.invoke("chrono:install"),
+  /** ozimut.com, when asked: `op` "status" | "link" | "wait" | "cancel" | "events" | "open" (an event's id) | "unlink"; see app/ozimut.mjs. */
+  oz: (op, arg) => ipcRenderer.invoke("chrono:oz", String(op), arg == null ? null : String(arg)),
   /** Opens the data folder in the system's file manager. */
   openFolder: () => ipcRenderer.invoke("chrono:folder"),
 });

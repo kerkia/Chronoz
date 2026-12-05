@@ -7,7 +7,10 @@ Author and copyright holder: Yann Le Helloco (GitHub `kerkia`). Code, comments a
 
 **Read `docs/design.md` first**: the engine's contract (the state, the operations of the log, what a reader gives, what the
 formats exchange, sync, the hub, the peers). `docs/meos.md` and `docs/emit.md` list the format facts relied on and their
-sources. The user documentation is `src/doc/app.<lang>.js` (Help › Documentation): reuse its vocabulary.
+sources. The user documentation is `src/doc/app.<lang>.js` (Help › Documentation), organised by station (owner, 2026-12-05): getting
+started, a section per station of the window, going further, the application; each section has its `part`. ozimut.com's Orga
+guide shows the same sections (its « Chronoz » chapter the stations, « L'application Chronoz » the rest): reuse its vocabulary,
+and describe a station's new button there.
 
 ## Layout
 
@@ -20,7 +23,8 @@ sources. The user documentation is `src/doc/app.<lang>.js` (Help › Documentati
     `css/base.css` (the app's own page: tokens, themes, shared parts) and `css/chrono.css` (the screens; a host site loads
     only this one); `img/` (the icons: Ozimut's compass in a stopwatch's case — crown on top, pusher at 45° —, drawn
     with `app/build/icon.ico` by `py tools/make_icons.py`; change the drawing there, never the files).
-- `app/` — `main.mjs` (Electron main process: window, menu, printing, serial port choice, settings), `hub.mjs` (plain Node:
+- `app/` — `main.mjs` (Electron main process: window, menu, printing, serial port choice, settings, the `chronoz://` links), `ozimut.mjs`
+  (the optional link to an Ozimut account: the events list, an event's key, the launch links; docs/design.md « The app and Ozimut »), `hub.mjs` (plain Node:
   HTTP + WebSocket on 8377, one journal `<event>.chronoz.jsonl` per event, SIRAP on TCP 10000), `peers.mjs` (UDP discovery
   on 8379, links between hubs, the event code's proof), `ports.mjs`, `update.mjs`, `strings.mjs` (menu texts), `preload.cjs`
   (`window.chronoApp`), `www/index.html` + `doc.html`, `dev-hub.mjs`, `smoke.mjs`.
@@ -72,7 +76,8 @@ for their secrets.
 ozimut.com (closed source, same author) vendors a **copy** of `src/` as the « Chrono » tab of its events. Never import
 anything from ozimut.com here. The optional connector to ozimut.com's API lives in `src/ui/net.js` (the copy of the event
 on ozimut.com, live results) and `src/ui/close.js` (publishing results); it is used only when the event was set up from
-ozimut.com's tab. The hub accepts calls from `https://ozimut.com` pages opened on the same computer.
+ozimut.com's tab, opened from the home screen's « From Ozimut » (an account linked by `app/ozimut.mjs`) or by the tab's
+« Launch Chronoz » (a `chronoz://` link). The hub accepts calls from `https://ozimut.com` pages opened on the same computer.
 
 ## Never tried on real equipment
 

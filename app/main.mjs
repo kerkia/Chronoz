@@ -19,6 +19,7 @@ import { strings, fill } from "./strings.mjs";
 import { fromFile } from "../src/store.js";
 import { choosePort, portLabel, keyOf, ROLES } from "./ports.mjs";
 import { startUpdates, RELEASES } from "./update.mjs";
+import { SCHEME, parseLaunch, launchIn, makeOzimut } from "./ozimut.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, "..", "src");                 // Chrono's modules, styles and pictures: inside the package too
@@ -33,6 +34,8 @@ const SMOKE = SMOKE_DOC || process.argv.includes("--smoke") || process.env.CHRON
 let S = strings("en"), hub = null, win = null, docWin = null, origin = "";
 let updates = null;                                         // update.mjs, not in a smoke run
 let waiting = null;                                         // a file asked for (macOS) before the hub is up
+let waitingLink = null;                                     // a chronoz:// link (macOS) before the hub is up
+let oz = null;                                              // ozimut.mjs: the account link, the events (asked for by the page)
 let smokeDir = "";
 
 // ---- settings: the hub's token, the data folder when it is not the usual one, where files were last saved ----
@@ -72,9 +75,11 @@ async function start() {
     updates = startUpdates({ app, enabled: () => settings().updates !== false, say: (u) => { hub?.setUpdate(u); menu(); } });
     hub.setUpdate(updates.state());
   }
+  oz = makeOzimut({ get: settings, set: (p) => saveSettings({ ...settings(), ...p }), open: (url) => { if (/^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) shell.openExternal(url); } });
   menu();
   handlers();
-  createWindow(SMOKE ? null : fileIn(process.argv) || waiting);
+  const link = SMOKE ? null : launchIn(process.argv) || waitingLink;
+  createWindow(SMOKE ? null : fileIn(process.argv) || waiting, link);
   if (SMOKE) smoke();
 }
 
@@ -99,15 +104,24 @@ function hubWindow(o) {
   return w;
 }
 
-function createWindow(file) {
+function createWindow(file, link = null) {
   win = hubWindow({ width: 1360, height: 860 });
   serial(win.webContents.session);
   win.on("closed", () => { win = null; if (docWin) docWin.close(); });
-  if (file) openFile(file); else go();
+  if (file) openFile(file); else if (link) openLink(link); else go();
 }
-/** The window on the hub's page, on an event when one is named. */
-function go(ev = "") {
-  if (win) win.loadURL(`${origin}/${ev ? `?ev=${encodeURIComponent(ev)}` : ""}`).catch(() => { /* the window shows what failed */ });
+/** The window on the hub's page, on an event when one is named; `oz`: what a launch link brings (the page takes it once). */
+function go(ev = "", oz = null) {
+  const q = new URLSearchParams(ev ? { ev } : {});
+  if (oz) q.set("oz", Buffer.from(JSON.stringify(oz)).toString("base64url"));
+  if (win) win.loadURL(`${origin}/${q.size ? `?${q}` : ""}`).catch(() => { /* the window shows what failed */ });
+}
+/** A chronoz:// link (ozimut.com's « Lancer Chronoz »): the window on that event, with its description and its copy's key. */
+function openLink(url) {
+  const l = parseLaunch(url, settings().ozimut || "");
+  if (!l) { if (win && !win.webContents.getURL()) go(); return; }
+  go(l.ev, { seed: l.seed, cloud: l.cloud });
+  show();
 }
 
 /** The documentation (www/doc.html, served by the hub as the page is), in a window of its own beside the timing. */
@@ -299,6 +313,8 @@ function handlers() {
   ipcMain.handle("chrono:save", (e, name, data) => (mine(e) ? saveFile(name, data) : null));
   ipcMain.handle("chrono:install", (e) => (mine(e) && updates ? updates.install() : false));
   ipcMain.handle("chrono:folder", (e) => { if (mine(e)) shell.openPath(hub.folder); });
+  // the account link and its events (ozimut.mjs): the app's own window only, and only when its user asks
+  ipcMain.handle("chrono:oz", (e, op, arg) => (mine(e) && oz && ["status", "link", "wait", "cancel", "events", "open", "unlink"].includes(op) ? oz[op](arg) : { error: "refused" }));
   ipcMain.handle("chrono:portFor", (e, role) => { if (mine(e) && ROLES.includes(role)) asking.set(e.sender.id, { role, at: Date.now() }); return true; });
 }
 
@@ -365,7 +381,12 @@ if (SMOKE) {
 // ---- one app at a time: a second launch (a file double-clicked) is handed to the first ----
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", (e, argv) => { const file = fileIn(argv); if (file && hub) openFile(file); show(); });
+  app.on("second-instance", (e, argv) => { const file = fileIn(argv), link = launchIn(argv); if (file && hub) openFile(file); else if (link && hub) openLink(link); show(); });
+  app.on("open-url", (e, url) => { e.preventDefault(); if (hub) openLink(url); else waitingLink = url; });       // macOS: a chronoz:// link
+  // the links of ozimut.com's « Lancer Chronoz » come to this app (the installer registers them too; not for a smoke run)
+  if (!SMOKE) {
+    try { if (process.defaultApp) app.setAsDefaultProtocolClient(SCHEME, process.execPath, [path.resolve(process.argv[1] || ".")]); else app.setAsDefaultProtocolClient(SCHEME); } catch (e) { /* the links then do nothing */ }
+  }
   app.on("open-file", (e, file) => { e.preventDefault(); if (hub) openFile(file); else waiting = file; });       // macOS
   app.on("window-all-closed", () => app.quit());
   // the journals are closed before the app goes

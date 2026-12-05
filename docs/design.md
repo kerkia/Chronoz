@@ -153,6 +153,29 @@ The page (`src/ui/net.js`) connects to the hub it was served by (`location.host`
 to an app on the same computer (`ws://127.0.0.1:8377/hub`).
 
 
+### The app and Ozimut (ozimut.mjs, 2026-12-05)
+
+Optional, and only when its user asks (PRIVACY.md). `app/ozimut.mjs` (plain Node, `test/t_ozimut.mjs`):
+- **The account link** — a device link: `POST <ozimut>/api/chrono/link` → `{ code, poll, url, expires }`; the computer's browser
+  opens `url` (ozimut.com's `#/chronoz?lien=<code>`), where the signed-in account accepts; the app asks
+  `GET /api/chrono/link/<code>?p=<poll>` every 3 s until `{ state: "ok", key, name }` (given once) or `{ state: "gone" }` (10
+  minutes). The device key is kept in `settings.json` `ozKey` (and `ozName`); it goes as `Authorization: Bearer <key>`.
+- `GET /api/chrono/events` → `{ name, events: [{ ev, name, date, country, type, form, club, place, race }] }` (from two weeks ago to
+  a year ahead; 403 `admin` while timing is the administrators' on ozimut.com); `POST /api/chrono/<ev>/token` → the event's key
+  for `event.cloud`; `DELETE /api/chrono/key` forgets the device key. A 401 forgets the key here too.
+- The page reaches it through the preload, `chronoApp.oz(op, arg)` (`status`, `link`, `wait`, `cancel`, `events`, `open`,
+  `unlink`): the key never enters the page. `standalone.js`'s « From Ozimut » card lists the events and opens one with its
+  description (`seed`) and `cloud: { url, token }`.
+- **`chronoz://open?ev=&base=&token=&seed=`** (`seed` the description, JSON in base64url): ozimut.com's « Launch Chronoz ». The app
+  registers the scheme (electron-builder `protocols`, and `app.setAsDefaultProtocolClient` at start); the link comes as an argument
+  (Windows, Linux; a second launch hands it to the first) or as macOS's `open-url`. `parseLaunch` keeps the event's id, the
+  description's known fields and — only when `base` is one of Ozimut's own addresses, or the one `settings.json` `ozimut` names (a
+  test server) — the copy's address and key. The window then loads `/?ev=<ev>&oz=<base64url { seed, cloud }>`; the page drops `oz`
+  from its address.
+- `mountChrono`'s `cloud`: taken only when the event has no copy yet and its address is Ozimut's (`net.okCloud`: ozimut.com, its
+  former address, or a server of this computer), written to the log (`ev` `cloud`), synced before the seed is applied, so an event
+  the tab prepared opens as the tab holds it.
+
 ### The arena's computers (peers.mjs, 2026-11-18)
 
 Every app's hub is equal: nothing is chosen as the master. `app/peers.mjs`:
