@@ -96,6 +96,11 @@ function hubWindow(o) {
     if (web(url)) shell.openExternal(url);
     return { action: "deny" };
   });
+  // full screen (the menu « Affichage › Plein écran » hides the menu): the page shows a button back and takes Escape
+  // (src/ui/fullexit.js); it is told when the window enters and leaves it
+  const full = () => { if (!w.isDestroyed()) w.webContents.send("chrono:full", w.isFullScreen()); };
+  w.on("enter-full-screen", full); w.on("leave-full-screen", full);
+  w.webContents.on("did-finish-load", full);
   w.webContents.on("will-navigate", (e, url) => {
     if (ours(url)) return;
     e.preventDefault();
@@ -312,6 +317,7 @@ function handlers() {
   ipcMain.handle("chrono:print", (e, html, opts) => (mine(e) ? print(html, opts && typeof opts === "object" ? opts : {}) : { ok: false, error: "refused" }));
   ipcMain.handle("chrono:save", (e, name, data) => (mine(e) ? saveFile(name, data) : null));
   ipcMain.handle("chrono:install", (e) => (mine(e) && updates ? updates.install() : false));
+  ipcMain.handle("chrono:leaveFull", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (mine(e) && w) w.setFullScreen(false); });
   ipcMain.handle("chrono:folder", (e) => { if (mine(e)) shell.openPath(hub.folder); });
   // the account link and its events (ozimut.mjs): the app's own window only, and only when its user asks
   ipcMain.handle("chrono:oz", (e, op, arg) => (mine(e) && oz && ["status", "link", "wait", "cancel", "events", "open", "unlink"].includes(op) ? oz[op](arg) : { error: "refused" }));

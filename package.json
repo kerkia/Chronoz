@@ -1,7 +1,7 @@
 {
   "name": "chronoz",
   "productName": "Chronoz",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Orienteering race timing: entries, start draw, card reading, results, on the arena's laptops, with or without Internet",
   "author": "Yann Le Helloco (Ozimut)",
   "license": "MPL-2.0",

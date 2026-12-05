@@ -31,6 +31,10 @@ contextBridge.exposeInMainWorld("chronoApp", {
   installUpdate: () => ipcRenderer.invoke("chrono:install"),
   /** ozimut.com, when asked: `op` "status" | "link" | "wait" | "cancel" | "events" | "open" (an event's id) | "unlink"; see app/ozimut.mjs. */
   oz: (op, arg) => ipcRenderer.invoke("chrono:oz", String(op), arg == null ? null : String(arg)),
+  /** Calls `cb(on)` when the window enters or leaves full screen. */
+  onFull: (cb) => { ipcRenderer.on("chrono:full", (_e, on) => cb(!!on)); },
+  /** Leaves the window's full screen. */
+  leaveFull: () => ipcRenderer.invoke("chrono:leaveFull"),
   /** Opens the data folder in the system's file manager. */
   openFolder: () => ipcRenderer.invoke("chrono:folder"),
 });
